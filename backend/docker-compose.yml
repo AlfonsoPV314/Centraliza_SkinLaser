@@ -1,0 +1,30 @@
+# Desarrollo local: PostgreSQL + API.   docker compose up --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: centraliza
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-centraliza-dev}
+      POSTGRES_DB: centraliza
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U centraliza"]
+      interval: 5s
+      retries: 10
+    ports: ["5432:5432"]
+
+  api:
+    build: .
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://centraliza:${POSTGRES_PASSWORD:-centraliza-dev}@db:5432/centraliza?sslmode=disable
+      CORS_ORIGENES: http://localhost:5173
+      URL_FRONTEND: http://localhost:5173/#
+      # Solo desarrollo: cuentas demo del prototipo y bandeja de mensajes simulada.
+      SEMBRAR_DEMO: "true"
+      NOTIFICACIONES_SIMULADAS: "true"
+    ports: ["5100:8080"]
+
+volumes:
+  pgdata:
